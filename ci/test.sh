@@ -15,7 +15,7 @@ adb shell cmd role get-role-holders android.app.role.DIALER > shots/role.txt
 add_contact() {
   NAME="$1"; PHONE="$2"
   adb shell "content insert --uri content://com.android.contacts/raw_contacts --bind starred:i:0" >> shots/seed_log.txt 2>&1
-  ID=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id --sort "_id DESC" 2>/dev/null | head -1 | grep -oE '_id=[0-9]+' | cut -d= -f2)
+  ID=$(adb shell "content query --uri content://com.android.contacts/raw_contacts --projection _id --sort '_id DESC'" 2>/dev/null | head -1 | grep -oE '_id=[0-9]+' | cut -d= -f2)
   echo "contact $NAME -> raw id $ID" >> shots/seed_log.txt
   adb shell "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$ID --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'$NAME'" >> shots/seed_log.txt 2>&1
   adb shell "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$ID --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:'$PHONE' --bind data2:i:2" >> shots/seed_log.txt 2>&1
@@ -31,6 +31,7 @@ add_call "+919876543210" 3 $((NOW-3000000)) 0
 add_call "+919123456780" 2 $((NOW-7000000)) 245
 add_call "+919988776655" 1 $((NOW-12000000)) 96
 adb shell "content query --uri content://call_log/calls --projection number:type" > shots/calllog_seed.txt 2>&1
+adb shell "content query --uri content://com.android.contacts/raw_contacts --projection _id" >> shots/seed_log.txt 2>&1
 adb shell "content query --uri content://com.android.contacts/data --projection display_name:data1" > shots/contacts_seed.txt 2>&1
 
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
