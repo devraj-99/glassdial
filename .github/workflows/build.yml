@@ -21,15 +21,7 @@ jobs:
       - name: Allow newer Kotlin metadata in dependencies
         run: |
           mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/skip-metadata.gradle <<'INIT'
-          gradle.allprojects { project ->
-            project.plugins.withId('org.jetbrains.kotlin.android') {
-              project.tasks.matching { it.name.startsWith('compile') && it.name.endsWith('Kotlin') }.configureEach { task ->
-                task.compilerOptions.freeCompilerArgs.add('-Xskip-metadata-version-check')
-              }
-            }
-          }
-INIT
+          echo 'Z3JhZGxlLmFsbHByb2plY3RzIHsgcHJvamVjdCAtPgogIHByb2plY3QucGx1Z2lucy53aXRoSWQoJ29yZy5qZXRicmFpbnMua290bGluLmFuZHJvaWQnKSB7CiAgICBwcm9qZWN0LnRhc2tzLm1hdGNoaW5nIHsgaXQubmFtZS5zdGFydHNXaXRoKCdjb21waWxlJykgJiYgaXQubmFtZS5lbmRzV2l0aCgnS290bGluJykgfS5jb25maWd1cmVFYWNoIHsgdGFzayAtPgogICAgICB0YXNrLmNvbXBpbGVyT3B0aW9ucy5mcmVlQ29tcGlsZXJBcmdzLmFkZCgnLVhza2lwLW1ldGFkYXRhLXZlcnNpb24tY2hlY2snKQogICAgfQogIH0KfQo=' | base64 -d > ~/.gradle/init.d/skip-metadata.gradle
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace -x checkDebugAarMetadata
       - uses: actions/upload-artifact@v4
