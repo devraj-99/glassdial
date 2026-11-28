@@ -60,6 +60,20 @@ import kotlinx.coroutines.delay
 
 class InCallActivity : ComponentActivity() {
 
+    override fun onResume() {
+        super.onResume()
+        (com.glassdial.phone.core.CallManager.service as? com.glassdial.phone.core.GlassInCallService)
+            ?.dismissNotification()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (com.glassdial.phone.core.CallManager.call.value != null) {
+            (com.glassdial.phone.core.CallManager.service as? com.glassdial.phone.core.GlassInCallService)
+                ?.repostNotification()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 27) {

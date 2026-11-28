@@ -9,6 +9,7 @@ import android.telecom.CallAudioState
 import android.telecom.InCallService
 import androidx.core.app.NotificationCompat
 import com.glassdial.phone.App
+import com.glassdial.phone.data.ContactsRepo
 import com.glassdial.phone.ui.call.InCallActivity
 import com.glassdial.phone.ui.call.IncomingCallActivity
 import kotlinx.coroutines.CoroutineScope
@@ -21,9 +22,28 @@ class GlassInCallService : InCallService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    private val stateCallback = object : Call.Callback() {
+        override fun onStateChanged(call: Call, state: Int) {
+            if (state == Call.STATE_RINGING || state == Call.STATE_DISCONNECTED) return
+            postCallNotification(call)
+            if (state == Call.STATE_ACTIVE) RingingController.stop(this@GlassInCallService)
+        }
+    }
+
+    /** Re-post the call notification (used when the call UI goes to background). */
+    fun repostNotification() {
+        CallManager.call.value?.let { postCallNotification(it) }
+    }
+
+    /** Dismiss the heads-up while our full-screen call UI is in front. */
+    fun dismissNotification() {
+        getSystemService(NotificationManager::class.java)?.cancel(NOTIF_ID)
+    }
+
     override fun onCallAdded(call: Call) {
         super.onCallAdded(call)
         CallManager.onCallAdded(call, this)
+        call.registerCallback(stateCallback)
         when (call.state) {
             Call.STATE_RINGING -> {
                 scope.launch { RingingController.start(this@GlassInCallService) }
@@ -39,6 +59,7 @@ class GlassInCallService : InCallService() {
 
     override fun onCallRemoved(call: Call) {
         super.onCallRemoved(call)
+        call.unregisterCallback(stateCallback)
         if (call.state == Call.STATE_RINGING || CallManager.state.value == Call.STATE_RINGING) {
             RingingController.stop(this)
         }
@@ -79,10 +100,12 @@ class GlassInCallService : InCallService() {
         val fullScreen = PendingIntent.getActivity(
             this, 1, content, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val number = call.details?.handle?.schemeSpecificPart
+        val caller = number?.let { ContactsRepo.lookup(this, it).name } ?: number ?: "Unknown"
         val b = NotificationCompat.Builder(this, App.CHAN_CALLS)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
-            .setContentTitle(if (ringing) "Incoming call" else "Ongoing call")
-            .setContentText("Tap to open")
+            .setContentTitle(caller)
+            .setContentText(if (ringing) "Incoming call" else "Ongoing call")
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
