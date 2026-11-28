@@ -83,6 +83,24 @@ object ContactsRepo {
         )?.use { cur ->
             if (cur.moveToFirst()) return CallerInfo(cur.getString(0), cur.getString(1), cur.getLong(2))
         }
+        // Fallback: trailing-digit match, for callers whose network sends the
+        // number without the country code (or with it) vs how it was saved.
+        val digits = number.filter { it.isDigit() }
+        if (digits.length >= 7) {
+            val tail = digits.takeLast(10)
+            c.contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.PHOTO_URI,
+                    ContactsContract.CommonDataKinds.Phone.CONTACT_ID
+                ),
+                ContactsContract.CommonDataKinds.Phone.NUMBER + " LIKE ?",
+                arrayOf("%$tail"), null
+            )?.use { cur ->
+                if (cur.moveToFirst()) return CallerInfo(cur.getString(0), cur.getString(1), cur.getLong(2))
+            }
+        }
         return CallerInfo(null, null, null)
     }
 
