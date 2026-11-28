@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -39,9 +40,7 @@ import kotlinx.coroutines.withContext
 /** Load the caller's high-res photo, else the user's call wallpaper, else null. */
 @Composable
 fun rememberCallHero(ctx: Context, contactId: Long?): ImageBitmap? {
-    val wallpaper by androidx.compose.runtime.collectAsState(
-        Prefs.wallpaperUri(ctx), initial = null
-    )
+    val wallpaper by Prefs.wallpaperUri(ctx).collectAsState(initial = null)
     val img by produceState<ImageBitmap?>(initialValue = null, contactId, wallpaper) {
         value = withContext(Dispatchers.IO) {
             var bmp: Bitmap? = null
