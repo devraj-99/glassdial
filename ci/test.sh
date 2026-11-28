@@ -14,9 +14,9 @@ adb shell cmd role get-role-holders android.app.role.DIALER > shots/role.txt
 # --- seed contacts (emulator test data) ---
 add_contact() {
   NAME="$1"; PHONE="$2"
-  RAW=$(adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:s:null --bind account_name:s:null 2>&1)
-  echo "raw insert: $RAW" >> shots/seed_log.txt
-  ID=$(echo "$RAW" | grep -oE '[0-9]+$')
+  adb shell content insert --uri content://com.android.contacts/raw_contacts >> shots/seed_log.txt 2>&1
+  ID=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id --sort "_id DESC" 2>/dev/null | head -1 | grep -oE '[0-9]+' | head -1)
+  echo "contact $NAME -> raw id $ID" >> shots/seed_log.txt
   adb shell "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$ID --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'$NAME'" >> shots/seed_log.txt 2>&1
   adb shell "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$ID --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:'$PHONE' --bind data2:i:2" >> shots/seed_log.txt 2>&1
 }
@@ -25,13 +25,13 @@ add_contact "Rahul Meena" "+919123456780"
 add_contact "Priya Nair" "+919988776655"
 NOW=$(date +%s%3N)
 add_call() {
-  adb shell "content insert --uri content://call_log/calls --bind number:s:'$1' --bind type:i:$2 --bind date:l:$3 --bind duration:i:$4 --bind cached_name:s:'$5'" >> shots/seed_log.txt 2>&1
+  adb shell "content insert --uri content://call_log/calls --bind number:s:'$1' --bind type:i:$2 --bind date:l:$3 --bind duration:i:$4" >> shots/seed_log.txt 2>&1
 }
-add_call "+919876543210" 3 $((NOW-3000000)) 0 "Asha Verma"
-add_call "+919123456780" 2 $((NOW-7000000)) 245 "Rahul Meena"
-add_call "+919988776655" 1 $((NOW-12000000)) 96 "Priya Nair"
+add_call "+919876543210" 3 $((NOW-3000000)) 0
+add_call "+919123456780" 2 $((NOW-7000000)) 245
+add_call "+919988776655" 1 $((NOW-12000000)) 96
 adb shell "content query --uri content://call_log/calls --projection number:type" > shots/calllog_seed.txt 2>&1
-adb shell "content query --uri content://com.android.contacts/contacts --projection display_name" > shots/contacts_seed.txt 2>&1
+adb shell "content query --uri content://com.android.contacts/data --projection display_name:data1 --mimetype vnd.android.cursor.item/phone_v2" > shots/contacts_seed.txt 2>&1
 
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 tap_desc() {
