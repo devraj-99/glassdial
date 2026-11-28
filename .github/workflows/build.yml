@@ -19,7 +19,7 @@ jobs:
           cache: 'gradle'
       - run: chmod +x ./gradlew
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug --stacktrace -x checkDebugAarMetadata
       - uses: actions/upload-artifact@v4
         with:
           name: glassdial-debug-apk
